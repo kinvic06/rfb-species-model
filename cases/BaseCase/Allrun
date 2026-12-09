@@ -1,9 +1,10 @@
-
-
 #!/bin/sh
 cd ${0%/*} || exit 1                        # Run from this directory
 . $WM_PROJECT_DIR/bin/tools/RunFunctions    # Tutorial run functions
 
+# Use executables built into the active OpenFOAM installation
+: "${FOAM_APPBIN:?FOAM_APPBIN is not set; source the OpenFOAM environment first}"
+export PATH="$FOAM_APPBIN:$PATH"
 
 editControlDict() {
     local endTime="$1"
@@ -26,7 +27,7 @@ editControlDict() {
     sed -i -E "s/^\s*deltaT\s+.*;/    deltaT          $deltaT;/" system/controlDict
     sed -i -E "s/^\s*adjustTimeStep\s+.*;/    adjustTimeStep $adjust;/" system/controlDict
 
-    
+
     if grep -q "^\s*writeInterval\s" system/controlDict; then
         sed -i -E "s/^\s*writeInterval\s+.*;/    writeInterval   $writeInterval;/" system/controlDict
     else
@@ -40,7 +41,7 @@ editControlDict() {
         sed -i "/^\s*startTime\s/ i\    startFrom       latestTime;" system/controlDict
     fi
 
-    
+
     if grep -q "^\s*maxCo\s" system/controlDict; then
         sed -i -E "s/^\s*maxCo\s+.*;/    maxCo           $maxCo;/" system/controlDict
     else
@@ -54,21 +55,41 @@ editControlDict() {
     fi
 }
 
-# -------------------- SIMULATION 1 --------------------
-editControlDict "0.1" "1e-8" "yes" "0.25" "1e-6" "0.01"
+# Number of cores for parallel execution
+NP=${NP:-12}
 
-runApplication blockMesh | tee -a log.blockMesh
-runApplication topoSet | tee -a log.topoSet
-decomposePar | tee -a log.decomposePar
-mpirun -np 12 brinkmanPisoFoam -parallel > log.brinkmanPisoFoam
+# Ensure starting from clean 0 condition
+echo "--- Step 1: Meshing and Field Initialization ---"
+runApplication blockMesh
+runApplication setFields
+runApplication setGradedPorosity
+runApplication topoSet
 
-# -------------------- SIMULATION 2 --------------------
-editControlDict "80" "2e-3" "no" "0.5" "1" "1"
-mpirun -np 12 soloSpeciesFoam -parallel > log.soloSpeciesFoam
+if [ "${QUICK_TEST}" = "1" ]; then
+    echo "--- Running in QUICK_TEST mode ---"
+    # -------------------- SIMULATION 1 (Short Brinkman) --------------------
+    editControlDict "0.0001" "1e-6" "no" "0.25" "1e-5" "0.0001"
+    runApplication brinkmanPisoFoam
 
+    # -------------------- SIMULATION 2 (Short soloSpecies) -----------------
+    editControlDict "0.0002" "1e-5" "no" "0.5" "1e-5" "0.0001"
+    runApplication soloSpeciesFoam
+else
+    echo "--- Running in standard parallel mode (NP=$NP) ---"
+    # -------------------- SIMULATION 1 --------------------
+    editControlDict "0.1" "1e-8" "yes" "0.25" "1e-6" "0.01"
 
-reconstructPar -constant | tee -a log.reconstructPar
-rm -rf processor*
+    runApplication decomposePar
+    mpirun -np $NP brinkmanPisoFoam -parallel > log.brinkmanPisoFoam 2>&1
+
+    # -------------------- SIMULATION 2 --------------------
+    editControlDict "80" "2e-3" "no" "0.5" "1" "1"
+    mpirun -np $NP soloSpeciesFoam -parallel > log.soloSpeciesFoam 2>&1
+
+    runApplication reconstructPar -constant
+    rm -rf processor*
+fi
+
 touch foam.foam
+echo "Simulation workflow finished successfully."
 #------------------------------------------------------------------------------
-

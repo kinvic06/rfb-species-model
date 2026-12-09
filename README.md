@@ -1,63 +1,32 @@
-### RFB-species-model
+# P26 - Efecto 3D de compresión no uniforme en fieltro sobre pérdida de carga
+Joaquín Díaz Miranda
+![alt text](image.png)
+## Consideraciones iniciales
+Este proyecto es una extensión de la investigación de [Ortiz-Alfaro et al. (2027)](https://doi.org/10.1016/j.ces.2026.124746), donde se modeló un electrodo poroso en 3D de una batería de flujo redox. El cambio realizado respecto al [modelo original](https://github.com/mrlucx/rfb-species-model) es la implementación de un gradiente de porosidad para simular la compresión no uniforme del electrodo.
 
-RFB-model is a suite of OpenFOAM cases and solvers applicable to redox flow battery modelling.
+El código final, debido a la gran carga computacional aun no ha sido ejecutado en su totalidad, solo ha sido probado en el modo `QUIK_TEST`. Sin embargo, es posible ejecutar el código en aproximadamente 4 horas en un computador de 4 núcleos si se reduce la longitud axial.
 
-- 3-D simulation of **flow in a rectangular channel** with a porous blockage element using the Darcy-Forcheimer model.
+## Tecnología e impacto en la transición energética
+Se sabe que el mayor problema de las energías renovables no convencionales (ERNC), como la solar o eólica, es su intermitencia durante el día. Según la Asociación Chilena de Energías Renovables y Almacenamiento (ACERA), en 2025 se vertieron 6084 GWh de ERNC teniendo una participación del 42,4% de la energía generada 
+[[1]](https://www.acera.cl/acera-presenta-balance-2025-del-sistema-electrico-de-los-records-renovables-al-desafio-de-la-ejecucion/)
+. Ante esta problemática y la proyección de un aumento creciente de la participación de las ERNC, el almacenamiento de energía se convierte en un pilar fundamental para el futuro 
+[[1]](https://www.acera.cl/acera-presenta-balance-2025-del-sistema-electrico-de-los-records-renovables-al-desafio-de-la-ejecucion/)
+[[2]](https://www.acera.cl/renovables-afianzan-su-peso-en-la-matriz-electrica-chilena-pero-los-recortes-revelan-el-desafio-de-integrar-la-nueva-capacidad/)
+[[3]](https://www.iea.org/reports/renewables-2024)
+. Entre las tecnologías de almacenamiento, las baterías de flujo redox desacoplan la capacidad energética (volumen del tanque y concentración del electrolito) de la potencia (área del electrodo), lo que permite una operación escalable a largo plazo
+[[4]](https://doi.org/10.1149/2.F06103if)
+. Las baterías de flujo redox de vanadio (BFRV) son la tecnología más madura y ha recibido una atención considerable debido a su capacidad para superar el problema de la contaminación del electrolito provocada por el cruce de iones a través de la membrana
+[[5]](https://doi.org/10.1016/j.est.2023.108465).
 
-- Mesh of a **channel electrode**
+De acuerdo con [Wang et al. (2023)](https://doi.org/10.1016/j.est.2023.108465) una BRFV almacena energía en dos soluciones de iones vanidio, alojadas en depósitos de electrolito negativo y positivo. Ambos electrolitos circulan mediante bombas a través de una celda electroquímica. Por lo general, cada celda consta de un ánodo, un cátodo y una membrana de intercambio iónico que facilita la difusión de protones a través de ella, al tiempo que impide la mezcla de las soluciones electrolíticas provenientes de los dos depósitos. Las reacciones electroquímicas tienen lugar en el electrodo, el cual, idealmente, debe permitir un transporte eficaz del electrolito, ofrecer suficientes sitios activos para la reacción y conducir electrones con baja resistencia. El fieltro de grafito es un material de electrodo utilizado habitualmente. En su estado original, este material es altamente permeable y compresible. Para reducir la resistencia de contacto entre el electrodo y la placa de grafito durante el montaje de la batería, es necesario comprimir el electrodo poroso y, como consecuencia, se modifican tanto la geometría como las propiedades electroquímicas del material poroso original.
 
-- Tested in OpenFOAM-v2312
+## Brecha, modificación y resultado principal
+Para calcular los efectos hidrodinámicos, como la caída de presión, producidos por la compresión del electrodo se realizan modelaciones computacionales que ofrecen resultados aceptables según los supuestos utilizados. OpenFOAM ha resultado ser una herramienta útil para simular los electrodos en 3D 
+[[6]](https://doi.org/10.1016/j.ces.2026.124746)
+[[7]](https://doi.org/10.1016/j.energy.2026.141524).
+La brecha encontrada en estas simulaciones, es que estas modelan el electrodo a partir de porosidades constantes que varían según la zona (bajo canal, bajo costilla, intrusión).
 
-The following instructions are applicable for OpenFOAM-v2312. This version of OpenFOAM can be downloaded from the OpenFOAM official website, which also provides the Installation Guide for different operating systems. The code has been tested in OpenFOAM installations only on Linux. 
+En esta solución, se mantuvo la consigna de separar el electrodo en distintas zonas, sin embargo, siguiendo el estudio de [Wang et al. (2023)](https://doi.org/10.1016/j.est.2023.108465), la zona bajo canal, incluyendo la intrusión presenta un gradiente de porosidad considerable. De esta manera, a partir del código de [Ortiz et al. (2027)](https://github.com/mrlucx/rfb-species-model), se implementó un gradiente de porosidad lineal en esta zona, eliminando el supuesto de porosidad constante.
 
-For post processing and visualizing the simulation results, it has to be used ParaView. This software is automatically installed when following the Installation Guide of the “ThirdParty” open-source software that comes along with OpenFOAM. However, this part of the installation may fail. If this happens, ParaView can be installed separately from the ParaView official website. Python 3 is required to execute a number of scripts that facilitate the creation of the meshes and post processing the results (Python website).
+En la imagen adjunta se observa el gradiente aplicado tras una prueba rápida.
 
-Once OpenFOAM is installed, the solver ```brinkmanPisoFoam``` must be compiled, which solves the momentum and mass conservation equation. Also, the solver ```soloSpeciesFoam``` must be compiled, which solves the mass conservation equation only. To compile, you have to go to the "solver" folder. Then:
-
-```
-wclean
-```
-
-```
-wmake
-```
-
-If you would like to review the details of the original solver created by Pino and Huerta, please visit the following link:
-
-[https://doi.org/10.5281/zenodo.8003398](https://doi.org/10.5281/zenodo.17940530)
-
-The general structure of each case contains three folders, alongside several code utilities and scripts. The 0/ directory contains the initial and boundary conditions for all fields. The constant directory contains the thermophysical and transport properties of the fluid, the electrode porosity, permeability (which is a function of porosity), among others. The system directory contains files to set-up the time and space discretization algorithms, the convergence criteria of the solvers, the domain decomposition dictionary and the runtime simulation control dictionary.
-
-The Allclean script removes all the simulation results that have been written to files in serial and parallel simulations. The Allrun executes a series of commands to create the mesh with blockMesh, generate the porous medium in the mesh with topoSet, and decompose the domain using the decomposeParDict file depending on the number of cores where the simulations are run, although it is not necessary to include all of them.
-
-One of the advantages of the Allrun file is that it allows two different solvers (brinkmanPisoFoam and soloSpeciesFoam) to be run for a desired time. This greatly reduces the simulation time for each case. To mitigate the high computational cost of the first solver, a quasi-steady velocity field is saved and used as input for the second solver, significantly reducing simulation time and cost.
-
-For all simulated cases, the brinkmanPisoFoam solver was run for up to 0.1 seconds of simulation, while the soloSpeciesFoam solver was run from that time until 60 seconds. For each solver, the corresponding parameters must be set, such as writeInterval, maxDeltaT, DeltaT, maxCo (corresponding to the Courant number, relevant for solving the velocity field), etc.
-
-The foam.foam file is a dummy file required to see the simulation results using ParaView. Finally, ParaView and Python are used to post process. To make images in Python, a .csv file is created from ParaView and then exported. 
-
-In OpenFOAM, all the files required for a particular simulation are conventionally grouped into a folder denominated "XCase". A .zip file is provided which contains two cases: BaseCase and OLSCase. The first case corresponds to the base case studied based on the parameters of Huerta and Pino, and the second case corresponds to the optimised case found in this study.
-
-```
-cd cases/BaseCase
-code . (if you have installed VSCode)
-```
-First, you will have to edit the parameters of the case in the constant and system folders. Then, you will need to modify the Allrun file with the parameters that you want.
-
-```
-./Allrun
-```
-Once the model has finished simulating, you can view the results in Paraview.
-
-```
-paraview foam.foam
-```
-
-In addition, a file ```XA_vs_time.dat``` is created to obtain the molar fraction value at all times at the inlet and outlet of the channel. This makes it much easier to calculate the conversion, a value that was used as a response variable in this study.
-
-On the other hand, Python code is available for the experimental design of the Latin Hypercube, where the desired variables can be modified along with the number of desired experiments. To use this code, you need the libraries ```numpy```, ```pandas``` and ```pyDOE2```
-
-Authors
-- Catalina Pino - Research Associate in Flow Battery Modelling at Imperial College London
-- Felipe Huerta - Assistant Professor at Pontificia Universidad Católica de Chile.
-- Lucas Ortiz - Master of Science Student at Pontificia Universidad Católica de Chile

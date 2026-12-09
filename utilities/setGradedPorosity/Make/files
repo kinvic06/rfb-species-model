@@ -1,0 +1,3 @@
+setGradedPorosity.C
+
+EXE = $(FOAM_APPBIN)/setGradedPorosity

@@ -1,0 +1,37 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      setFieldsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Default field values across the entire domain (Channel = 1.0)
+defaultFieldValues
+(
+    volScalarFieldValue porosity 1.0
+);
+
+// Base porous region initialization (Under-rib default = 0.84)
+regions
+(
+    boxToCell
+    {
+        box (0.00055 -0.0005 0.0) (0.00402 0.0013 0.05);
+        fieldValues
+        (
+            volScalarFieldValue porosity 0.84
+        );
+    }
+);
+
+// ************************************************************************* //

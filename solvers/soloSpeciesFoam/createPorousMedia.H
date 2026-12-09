@@ -1,4 +1,3 @@
-
 // Define dictionary
 IOdictionary microstructureProperties
 (
@@ -12,54 +11,56 @@ IOdictionary microstructureProperties
     )
 );
 
-// Read eps (porosity) value from the microstructureProperties directory in constant/
-//dimensionedScalar("eps", dimDensity, mesh_.lookupObject<IOdictionary>("microstructureProperties"));
-dimensionedScalar eps(microstructureProperties.lookup("eps"));
-// Info << eps << endl;
+// Read porosity model: uniform or graded
+word porosityModel("graded");
+if (microstructureProperties.found("porosityModel"))
+{
+    porosityModel = microstructureProperties.get<word>("porosityModel");
+}
+if (porosityModel != "uniform" && porosityModel != "graded")
+{
+    FatalIOErrorInFunction(microstructureProperties)
+        << "Unsupported porosityModel '" << porosityModel
+        << "'. Expected 'uniform' or 'graded'."
+        << exit(FatalIOError);
+}
+Info<< nl << "Porous media configuration:" << nl
+    << "  porosityModel: " << porosityModel << endl;
 
-// Read tau (tortuosity) value from the microstructureProperties directory in constant/
-dimensionedScalar tau(microstructureProperties.lookup("tau"));
-// Info << tau << endl;
-scalar tauBrugg;
-if (eps.value() == 1.0)
+// Read tau (tortuosity) value from microstructureProperties
+dimensionedScalar tau("tau", dimless, microstructureProperties);
+
+// Read permeability value (kappa) from microstructureProperties
+dimensionedScalar kappa("kappa", dimArea, microstructureProperties);
+
+// Read mean fibre diameter (df) from microstructureProperties
+dimensionedScalar df("df", dimLength, microstructureProperties);
+
+// Read Carman-Kozeny coefficient (kCK) from microstructureProperties
+dimensionedScalar kCK("kCK", dimless, microstructureProperties);
+
+// Read forchheimer coefficient (beta) from microstructureProperties
+dimensionedScalar beta("beta", dimless/dimLength, microstructureProperties);
+
+if (df.value() <= 0.0 || kCK.value() <= 0.0 || beta.value() < 0.0)
 {
-    tauBrugg = 1.0;// if porosity is 1 then there is no porous media and tau is set to any value, here one
-}else
-{
-    tauBrugg = 1.0 / Foam::pow(eps.value(),0.5);
+    FatalIOErrorInFunction(microstructureProperties)
+        << "Invalid porous-medium parameters: df=" << df.value()
+        << ", kCK=" << kCK.value()
+        << ", beta=" << beta.value()
+        << ". Require df > 0, kCK > 0 and beta >= 0."
+        << exit(FatalIOError);
 }
 
-// Read permeability value (kappa) from the microstructureProperties directory in constant/
-dimensionedScalar kappa(microstructureProperties.lookup("kappa"));
-// Info << kappa << endl;
-
-// Read mean fibre diameter value (df) from the microstructureProperties directory in constant/
-dimensionedScalar df(microstructureProperties.lookup("df"));
-// Info << df << endl;
-
-// Read Carman-Kozeny coefficient value (kCK) from the microstructureProperties directory in constant/
-dimensionedScalar kCK(microstructureProperties.lookup("kCK"));
-// Info << kCK << endl;
-
-// Read forchheimer coefficient (beta) value from the microstructureProperties directory in constant/
-dimensionedScalar beta(microstructureProperties.lookup("beta"));
-// Info << beta << endl;
-
-//scalar perm = pow(df.value(),2.0) * pow(eps.value(),3.0)/(kCK.value() * pow((1.0 - eps.value()),2.0));
-scalar perm;
-if (eps.value()==1.0)
+// Extract cell zone defining porous media location if available
+label nPorousCellZones = mesh.cellZones().size();
+const labelList* porousCellsPtr = nullptr;
+if (nPorousCellZones > 0)
 {
-    perm = 1.0;// if porosity is 1 then there is no porous media and permeability is set to any value, here one, to avoid division by one
-}else
-{
-    perm = Foam::pow(df.value(),2.0) * Foam::pow(eps.value(),3.0) / (16.0 * kCK.value() * Foam::pow((1.0 - eps.value()),2.0));
+    porousCellsPtr = &(mesh.cellZones()[0]);
 }
-//Info << perm << endl;
 
-// Extracting cell zone defining porous media location
-const labelList& porousCells = mesh.cellZones()[0];
-
-Info<< "Reading field pore Index (0 in channel, 1 in porous media)\n" << endl;
+Info<< "Initializing pore Index field (0 in channel, 1 in porous media)" << endl;
 volScalarField poreIdx
 (
     IOobject
@@ -71,142 +72,177 @@ volScalarField poreIdx
         IOobject::AUTO_WRITE
     ),
     mesh,
-    dimensionedScalar( "poreIdx", dimless, 0.0 )
+    dimensionedScalar("poreIdx", dimless, 0.0)
 );
 
-Info<< "Reading porosity (1 in channel, eps = " << eps.value() << " in porous media)\n" << endl;
+Info<< "Initializing porosity field" << endl;
 volScalarField porosity
 (
-     IOobject
-     (
-	"porosity",
-	runTime.timeName(),
-	mesh,
-    IOobject::NO_READ,
-	IOobject::AUTO_WRITE // NO_WRITE
-     ),
-     mesh,
-     dimensionedScalar("porosity",dimless,1.0)
+    IOobject
+    (
+        "porosity",
+        runTime.timeName(),
+        mesh,
+        IOobject::READ_IF_PRESENT,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("porosity", dimless, 1.0)
 );
 
-if (tau.value() == 0.0)
-{
-    Info<< "Reading tortuosity (1 in channel, calculated tortuosity = " << tauBrugg << " in porous media)\n" << endl;
-}else
-{
-    Info<< "Reading tortuosity (1 in channel, tau = " << tau.value() << " in porous media)\n" << endl;
-}
 volScalarField tortuosity
 (
-     IOobject
-     (
-	"tortuosity",
-	runTime.timeName(),
-	mesh,
-    IOobject::NO_READ,
-	IOobject::AUTO_WRITE // NO_WRITE
-     ),
-     mesh,
-     dimensionedScalar("tortuosity",dimless,1.0)
+    IOobject
+    (
+        "tortuosity",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("tortuosity", dimless, 1.0)
 );
 
-if (kappa.value() == 0.0)
-{
-    Info<< "Reading permeability (1 in channel, calculated permeability = " << perm << " in porous media)\n" << endl;
-}else
-{
-    Info<< "Reading permeability (1 in channel, kappa = " << kappa.value() << " in porous media)\n" << endl;
-}
 volScalarField permeability
 (
-     IOobject
-     (
-	"permeability",
-	runTime.timeName(),
-	mesh,
-    IOobject::NO_READ,
-	IOobject::AUTO_WRITE // NO_WRITE
-     ),
-     mesh,
-     dimensionedScalar("permeability",dimArea,1.0)
+    IOobject
+    (
+        "permeability",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("permeability", dimArea, 1.0)
 );
 
-Info<< "Reading Forchheimer coefficient (1 in channel, beta = " << beta.value() << " in porous media)\n" << endl;
 volScalarField forchheimerCoeff
 (
     IOobject
     (
-	"forchheimerCoeff",
-	runTime.timeName(),
-	mesh,
-    IOobject::NO_READ,
-	IOobject::AUTO_WRITE // NO_WRITE
+        "forchheimerCoeff",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
     ),
     mesh,
-    dimensionedScalar("forchheimerCoeff",dimless/dimLength,1.0)
+    dimensionedScalar("forchheimerCoeff", dimless/dimLength, 1.0)
 );
 
-Info<< "Calculating effectiveness factor (1 in channel, Feff in porous media)\n" << endl;
 volScalarField Feff
 (
-     IOobject
-     (
-	"Feff",
-	runTime.timeName(),
-	mesh,
-    IOobject::NO_READ,
-	IOobject::AUTO_WRITE // NO_WRITE
-     ),
-     mesh,
-     dimensionedScalar("Feff",dimless,1.0)
+    IOobject
+    (
+        "Feff",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::AUTO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("Feff", dimless, 1.0)
 );
 
-// Assigning values in porous media domain defined in toposetDict 
-forAll(porousCells,i)
+if (porosityModel == "uniform")
 {
-	porosity[porousCells[i]] = eps.value();
-    if (eps.value() == 1.0)
+    Info<< "Applying 'uniform' porosity model (Ortiz baseline)..." << endl;
+    dimensionedScalar eps("eps", dimless, microstructureProperties);
+    if (eps.value() <= 0.0 || eps.value() > 1.0)
     {
-        poreIdx[porousCells[i]] = 0.0;// do nothing poreIdx should be zero everywhere if porosity is 1 everywhere
-    } else
-    {
-        poreIdx[porousCells[i]] = 1.0;
+        FatalIOErrorInFunction(microstructureProperties)
+            << "Uniform porosity eps=" << eps.value()
+            << " is outside the physical range 0 < eps <= 1."
+            << exit(FatalIOError);
     }
-    
-    if (tau.value() == 0.0)
+    Info<< "  Uniform porosity eps = " << eps.value() << endl;
+
+    scalar tauBrugg = (eps.value() >= 1.0) ? 1.0 : (1.0 / Foam::pow(eps.value(), 0.5));
+    scalar perm = (eps.value() >= 1.0) ? 1.0 :
+        (Foam::pow(df.value(), 2.0) * Foam::pow(eps.value(), 3.0) /
+         (16.0 * kCK.value() * Foam::pow((1.0 - eps.value()), 2.0)));
+
+    if (porousCellsPtr != nullptr)
     {
-        tortuosity[porousCells[i]] = tauBrugg;
-    } else
+        const labelList& porousCells = *porousCellsPtr;
+        forAll(porousCells, i)
+        {
+            label cellI = porousCells[i];
+            porosity[cellI] = eps.value();
+            if (eps.value() >= 1.0)
+            {
+                poreIdx[cellI] = 0.0;
+                tortuosity[cellI] = 1.0;
+                permeability[cellI] = 1.0;
+                forchheimerCoeff[cellI] = 1.0;
+                Feff[cellI] = 1.0;
+            }
+            else
+            {
+                poreIdx[cellI] = 1.0;
+                tortuosity[cellI] = (tau.value() == 0.0) ? tauBrugg : tau.value();
+                permeability[cellI] = (kappa.value() == 0.0) ? perm : kappa.value();
+                forchheimerCoeff[cellI] = beta.value();
+                Feff[cellI] = porosity[cellI] / tortuosity[cellI];
+            }
+        }
+    }
+}
+else // graded porosity model
+{
+    Info<< "Applying 'graded' heterogeneous porosity model..." << endl;
+
+    // Verify physical porosity range celda a celda
+    forAll(mesh.cells(), cellI)
     {
-        tortuosity[porousCells[i]] = tau.value();
+        scalar epsVal = porosity[cellI];
+        if (epsVal <= 0.0 || epsVal > 1.0)
+        {
+            FatalErrorInFunction
+                << "Physical violation in porous media: Porosity at cell " << cellI
+                << " is " << epsVal << " (must satisfy 0 < eps <= 1)."
+                << exit(FatalError);
+        }
     }
 
-    if (kappa.value() == 0.0)
+    // Cell-by-cell calculation of derived constitutive properties
+    forAll(mesh.cells(), cellI)
     {
-        permeability[porousCells[i]] = perm;
-    } else
-    {
-        permeability[porousCells[i]] = kappa.value();
-    }
-    
-    if (eps.value() == 1.0)
-    {
-        forchheimerCoeff[porousCells[i]] = 1.0;// do nothing poreIdx should be zero everywhere if porosity is 1 everywhere
-    } else
-    {
-        forchheimerCoeff[porousCells[i]] = beta.value();
-    }
+        scalar epsVal = porosity[cellI];
 
-    if (eps.value() == 1.0)
-    {
-        Feff[porousCells[i]] = 1.0;
-    } else
-    {
-        Feff[porousCells[i]] = porosity[porousCells[i]]/tortuosity[porousCells[i]];
+        if (epsVal >= 0.999999) // Fluid channel
+        {
+            poreIdx[cellI] = 0.0;
+            tortuosity[cellI] = 1.0;
+            permeability[cellI] = 1.0;
+            forchheimerCoeff[cellI] = 1.0;
+            Feff[cellI] = 1.0;
+        }
+        else // Porous electrode (under-channel or under-rib)
+        {
+            poreIdx[cellI] = 1.0;
+
+            // Tortuosity (Bruggeman: eps^(-0.5))
+            scalar tauVal = (tau.value() == 0.0) ? (1.0 / Foam::pow(epsVal, 0.5)) : tau.value();
+            tortuosity[cellI] = tauVal;
+
+            // Permeability (Kozeny-Carman)
+            scalar permVal = (kappa.value() == 0.0) ?
+                (Foam::pow(df.value(), 2.0) * Foam::pow(epsVal, 3.0) /
+                 (16.0 * kCK.value() * Foam::pow((1.0 - epsVal), 2.0))) : kappa.value();
+            permeability[cellI] = permVal;
+
+            // Forchheimer coefficient
+            forchheimerCoeff[cellI] = beta.value();
+
+            // Effective diffusivity factor
+            Feff[cellI] = epsVal / tauVal;
+        }
     }
-    
 }
 
-// Interpolating porosity to get values at cell faces
+// Face-interpolated fields for momentum and transport schemes
 surfaceScalarField porosityFaces = fvc::interpolate(porosity);
 surfaceScalarField tortuosityFaces = fvc::interpolate(tortuosity);

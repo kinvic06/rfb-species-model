@@ -141,7 +141,7 @@ conversionXAFunctionObject::execute()
     }
 
 //{{{ begin code
-    #line 68 "/home/fhuerta/rfb-model/cases/LHSDesign/l3.9mm_e36_AR2.05/system/controlDict/functions/conversionXA"
+    #line 68 "system/controlDict/functions/conversionXA"
 const volVectorField& U = mesh().lookupObject<volVectorField>("U");
                 const volScalarField UZ(U.component(vector::Z));
                 const volScalarField& A = mesh().lookupObject<volScalarField>("A");

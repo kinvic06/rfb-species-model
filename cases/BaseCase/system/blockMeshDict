@@ -1,10 +1,7 @@
-
-
-
 /*--------------------------------*- C++ -*----------------------------------*\
 | =========                 |                                                 |
 | \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  v1906                                 |
+|  \\    /   O peration     | Version:  v2512                                 |
 |   \\  /    A nd           | Web:      www.openFOAM.com                      |
 |    \\/     M anipulation  |                                                 |
 \*---------------------------------------------------------------------------*/
@@ -16,12 +13,14 @@ FoamFile
     object      blockMeshDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+// Dominio completo original de Ortiz (L_z = 50 mm) con intrusión de electrodo de 0.25 mm en el canal
+// Preservando periodicidad rib/canal (y: [-0.5, 1.3] mm)
 
 scale  0.001;
 
 vertices
 (
-    // Channel
+    // Channel (x: [0, 0.8], y: [0, 0.8], z: [0, 50])
     (0 0 0)          // 0
     (0.8 0 0)        // 1  
     (0.8 0.8 0)      // 2  
@@ -31,22 +30,22 @@ vertices
     (0.8 0.8 50)     // 6
     (0 0.8 50)       // 7
 
-    // Electrode below channel
+    // Electrode below channel (Under-channel: x: [0.8, 4.02], y: [0, 0.8])
     (4.02 0 0)        // 8
     (4.02 0.8 0)      // 9
     (4.02 0 50)       // 10
     (4.02 0.8 50)     // 11
 
-    // Right electrode extension
+    // Right electrode extension (Under-rib right: x: [0.8, 4.02], y: [0.8, 1.3])
     (4.02 1.3 0)      // 12
     (4.02 1.3 50)     // 13
-    (0.8 1.3 50)     // 14
-    (0.8 1.3 0)      // 15
+    (0.8 1.3 50)      // 14
+    (0.8 1.3 0)       // 15
 
-    // Left electrode extension
+    // Left electrode extension (Under-rib left: x: [0.8, 4.02], y: [-0.5, 0])
     (4.02 -0.5 0)     // 16
-    (0.8 -0.5 0)     // 17
-    (0.8 -0.5 50)    // 18
+    (0.8 -0.5 0)      // 17
+    (0.8 -0.5 50)     // 18
     (4.02 -0.5 50)    // 19
 );
 
@@ -55,13 +54,13 @@ blocks
     // Channel
     hex (0 1 2 3 4 5 6 7) (12 10 500) simpleGrading (0.25 1 1)
 
-    // Electrode below
+    // Electrode below (under-channel)
     hex (1 8 9 2 5 10 11 6) (64 10 500) simpleGrading (4 1 1)
 
-    // Electrode left
+    // Electrode right (under-rib right)
     hex (2 9 12 15 6 11 13 14) (64 5 500) simpleGrading (4 1 1)
 
-    // Electrode right
+    // Electrode left (under-rib left)
     hex (17 16 8 1 18 19 10 5) (64 5 500) simpleGrading (4 1 1)
 );
 

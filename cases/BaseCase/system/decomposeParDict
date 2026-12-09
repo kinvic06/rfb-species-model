@@ -1,7 +1,7 @@
 /*--------------------------------*- C++ -*----------------------------------*\
 | =========                 |                                                 |
 | \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  2.2.0                                 |
+|  \\    /   O peration     | Version:  v2512                                 |
 |   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
 |    \\/     M anipulation  |                                                 |
 \*---------------------------------------------------------------------------*/
@@ -15,15 +15,14 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-numberOfSubdomains 12; // # of CPU cores
+numberOfSubdomains 12; // # of CPU cores (default: 12)
 
-method          simple;
+method          scotch;
 
 simpleCoeffs
 {
-    n               ( 1 1 12); // needs to multiply to = # cores
+    n               ( 1 1 12 );
     delta           0.001;
 }
-
 
 // ************************************************************************* //
