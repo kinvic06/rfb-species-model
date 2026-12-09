@@ -28,5 +28,12 @@ La brecha encontrada en estas simulaciones, es que estas modelan el electrodo a 
 
 En esta solución, se mantuvo la consigna de separar el electrodo en distintas zonas, sin embargo, siguiendo el estudio de [Wang et al. (2023)](https://doi.org/10.1016/j.est.2023.108465), la zona bajo canal, incluyendo la intrusión presenta un gradiente de porosidad considerable. De esta manera, a partir del código de [Ortiz et al. (2027)](https://github.com/mrlucx/rfb-species-model), se implementó un gradiente de porosidad lineal en esta zona, eliminando el supuesto de porosidad constante.
 
-En la imagen adjunta se observa el gradiente aplicado tras una prueba rápida.
+En la imagen adjunta se observa el gradiente aplicado tras una prueba rápida. Se pueden observar las tres zonas definidas: canal libre, bajo canal incluendo intrusión y bajo costilla.
 
+# Declaración de uso de IA
+Joaquín Díaz Miranda - P26 - 9 de diciembre de 2026
+
+Usé IA para escribir, depurar o modificar el código. En específico, usé la herramienta Antigravity con el modelo Gemini Flash 3.8 Medium para construir el gradiente de porosidad en OpenFOAM y la modificación de `Allrun` para crear `QUICK_TEST`. Además, se utilizó para modificar las dimensiones y requerimientos del problema para ejecutar el código en mi computador. Se adjuntan los agentes utilizados en la carpeta `.antigravity/agents`. Se modificaron archivos de la carpeta `cases/BaseCase` y se creó `utilities`. Se verificaron los resultados con la renderización en `paraview`.
+
+# Otra declaración
+Asumo los descuentos por tiempo de entrega, todo lo que suba después será para que no se malinterprenten las cosas
