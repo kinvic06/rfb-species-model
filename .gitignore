@@ -15,7 +15,6 @@ processor*
 # Postprocessing
 **/postProcessing
 *.jpg
-*.png
 
 # Ignore postProcessing directory
 **/postProcessing/

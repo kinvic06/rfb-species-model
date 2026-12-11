@@ -1,6 +1,6 @@
 # P26 - Efecto 3D de compresión no uniforme en fieltro sobre pérdida de carga
 
-![alt text](image.png)
+![alt text](imagenes/image.png)
 ## Consideraciones iniciales
 Este proyecto es una extensión de la investigación de [Ortiz-Alfaro et al. (2027)](https://doi.org/10.1016/j.ces.2026.124746), donde se modeló un electrodo poroso en 3D de una batería de flujo redox. El cambio realizado respecto al [modelo original](https://github.com/mrlucx/rfb-species-model) es la implementación de un gradiente de porosidad para simular la compresión no uniforme del electrodo.
 
@@ -39,9 +39,9 @@ La simulación resulta exitosa, tal como se muestra en la imagen adjunta product
 ### Modelo no comparable con el original
 
 La zona bajo canal presenta un gradiente de la forma
-$$
-\varepsilon(x) = \varepsilon_0-\frac{\varepsilon_0-\varepsilon_1}{h_1-h_0}(x-h_0)
-$$
+
+$$\varepsilon(x) = \varepsilon_0-\frac{\varepsilon_0-\varepsilon_1}{h_1-h_0}(x-h_0)$$
+
 Donde $\varepsilon_0$ es la porosidad sin comprimir en la interfaz electrodo-canal. $\varepsilon_1$ es la porosidad en la interfaz electrodo-membrana igual a la porosidad en la región bajo costilla, es un dato experimental dependiente de la razón de compresión del electrodo $CR = (h_1-h_c)/(h_1-h_0)$. Luego, $h_1$ y $h_0$ son las alturas en el eje x donde termina y empieza la zona bajo canal incluyendo la intrusión, respectivamente, mientras que $h_c$ es la altura donde empieza la zona bajo costilla.
 
 En el proyecto se utiliza un valor de $\varepsilon_0=0.94$ tal como en el artículo original. En cambio, el valor $\varepsilon_1=0.88$ es un valor arbitrario para simular una leve compresión, estimado a partir de datos experimentales de electrodos similares
@@ -111,6 +111,3 @@ paraview foam.foam
 Joaquín Díaz Miranda - P26 - 9 de diciembre de 2026
 
 Usé IA para escribir, depurar o modificar el código. En específico, usé la herramienta Antigravity con el modelo Gemini Flash 3.8 Medium para construir el gradiente de porosidad en OpenFOAM y la modificación de `Allrun` para crear `QUICK_TEST`. Además, se utilizó para modificar las dimensiones y requerimientos del problema para ejecutar el código en mi computador. Se adjuntan los agentes utilizados en la carpeta `.antigravity/agents`. Se modificaron archivos de la carpeta `cases/BaseCase` y se creó `utilities`. Se verificaron los resultados con la renderización en `paraview`.
-
-# Otra declaración
-Asumo los descuentos por tiempo de entrega, todo lo que suba después será para que no se malinterprenten las cosas
