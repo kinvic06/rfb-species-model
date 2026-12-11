@@ -111,3 +111,5 @@ paraview foam.foam
 Joaquín Díaz Miranda - P26 - 9 de diciembre de 2026
 
 Usé IA para escribir, depurar o modificar el código. En específico, usé la herramienta Antigravity con el modelo Gemini Flash 3.8 Medium para construir el gradiente de porosidad en OpenFOAM y la modificación de `Allrun` para crear `QUICK_TEST`. Además, se utilizó para modificar las dimensiones y requerimientos del problema para ejecutar el código en mi computador. Se adjuntan los agentes utilizados en la carpeta `.antigravity/agents`. Se modificaron archivos de la carpeta `cases/BaseCase` y se creó `utilities`. Se verificaron los resultados con la renderización en `paraview`.
+
+Tanto `README.md` como `modelo.md` son de elaboración propia. La renderización es de paraview y el diagrama fue hecho con draw.io. La información del modelo computacional se obtuvo del reporte de los agentes.
