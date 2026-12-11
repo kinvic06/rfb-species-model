@@ -13,11 +13,11 @@ Description
     mesh according to the RFB Ortiz model requirements:
       - Region 3 (Free channel, x < 0.55 mm): epsilon = 1.0
       - Region 1 (Under-rib, x in [0.8, 4.02 mm], y in [-0.5, 0] and [0.8, 1.3] mm):
-          epsilon = epsilon_rib (0.84)
+          epsilon = epsilon_rib (0.88)
       - Region 2 (Under-channel, x in [0.55, 4.02 mm], y in [0, 0.8 mm]):
           epsilon_canal(x) = eps_in - ((eps_in - eps_out) / thickness) * (x - x_channel_interface)
           with thickness = 3.47 mm, x_channel_interface = 0.55 mm (0.00055 m)
-          ranging from 0.94 at x = 0.55 mm to 0.84 at x = 4.02 mm.
+          ranging from 0.94 at x = 0.55 mm to 0.88 at x = 4.02 mm.
     Writes both 'porosity' and 'epsilon' fields to the active time directory.
 \*---------------------------------------------------------------------------*/
 
@@ -57,8 +57,8 @@ int main(int argc, char *argv[])
     }
     Info<< "  porosityModel: " << porosityModel << endl;
 
-    // Read epsilon_rib (default 0.84)
-    scalar epsRib = 0.84;
+    // Read epsilon_rib (default 0.88)
+    scalar epsRib = 0.88;
     if (microstructureProperties.found("epsilon_rib"))
     {
         ITstream& is = microstructureProperties.lookup("epsilon_rib");
@@ -70,8 +70,8 @@ int main(int argc, char *argv[])
         }
         else if (tok.isWord() && tok.wordToken() == "PENDING_USER_VALUE")
         {
-            epsRib = 0.84;
-            Info<< "  epsilon_rib: PENDING_USER_VALUE (using user-specified 0.84)" << endl;
+            epsRib = 0.88;
+            Info<< "  epsilon_rib: PENDING_USER_VALUE (using user-specified 0.88)" << endl;
         }
         else
         {
@@ -81,12 +81,12 @@ int main(int argc, char *argv[])
     }
     else
     {
-        Info<< "  epsilon_rib not found; defaulting to 0.84" << endl;
+        Info<< "  epsilon_rib not found; defaulting to 0.88" << endl;
     }
 
     // Linear gradient parameters across the electrode (0.55 to 4.02 mm)
     scalar epsIn = 0.94;
-    scalar epsOut = 0.84;
+    scalar epsOut = 0.88;
     scalar electrodeThickness = 3.47e-3; // 3.47 mm gradient length
 
     if (microstructureProperties.found("epsilon_channel_in"))
@@ -202,7 +202,7 @@ int main(int argc, char *argv[])
                 else if ((y >= yRibLeftMin - tol && y <= yRibLeftMax + tol) ||
                          (y >= yRibRightMin - tol && y <= yRibRightMax + tol))
                 {
-                    // Region 1: Under-rib constant porosity = 0.84
+                    // Region 1: Under-rib constant porosity = 0.88
                     porosity[cellI] = epsRib;
                     nUnderRibCells++;
                 }

@@ -20,14 +20,14 @@ FoamFile
 porosityModel       graded; // Options: uniform | graded
 
 // Constant porosity in the under-rib regions
-epsilon_rib         0.84;
+epsilon_rib         0.88;
 
 // Linear porosity gradient in the under-channel region, including the 0.25 mm intrusion:
 // epsilon(x) = epsilon_channel_in
 //   - ((epsilon_channel_in - epsilon_channel_out) / electrodeThickness)
 //   * (x - geometry.xChannelInterface)
 epsilon_channel_in  0.94;    // At x = 0.55 mm, the free-channel/electrode interface
-epsilon_channel_out 0.84;    // At x = 4.02 mm, the electrode/membrane interface
+epsilon_channel_out 0.88;    // At x = 4.02 mm, the electrode/membrane interface
 electrodeThickness  3.47e-3; // [m] Gradient length: 4.02 - 0.55 mm
 
 // Geometric interfaces and bounds (scaled to meters):
